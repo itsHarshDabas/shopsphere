@@ -8,7 +8,7 @@ MongoDB database `shopsphere`, modelled with Mongoose. Relationships use `Object
 User (customer) 1 ─── 1 Cart ─── * CartItem ──> Product
 User (customer) 1 ─── * Order ─── * OrderItem ──> Product, User (seller)
 User (seller)   1 ─── * Product * ─── 1 Category
-Product         1 ─── * StockMovement ──> Order?, User (by)
+Product         1 ─── * StockMovement ──> Order?,User (by)
 User            1 ─── * Notification
 Coupon (referenced by code on Order)
 ```
