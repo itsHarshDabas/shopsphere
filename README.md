@@ -114,7 +114,7 @@ src/
 scripts/         seed.js, build-postman.js
 tests/           API tests (node:test + supertest + socket.io-client)
 postman/         Postman collection and environment
-public/          demo web UI (vanilla JS SPA)
+public/          demo web UI (vanilla JS SPA); product photos in public/images/products (Unsplash licence)
 docs/            API reference, database design, project report, screenshots
 ```
 

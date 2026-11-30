@@ -139,7 +139,7 @@
 
   /* ---------- Header ---------- */
   function renderHeader() {
-    $('.brand-mark').innerHTML = icon('bag');
+    document.querySelectorAll('.brand-mark').forEach((m) => { m.innerHTML = BRAND_MARK; });
     const r = role();
     const links = [['#/', 'Shop']];
     if (r === 'customer') links.push(['#/orders', 'My orders']);
@@ -187,7 +187,11 @@
       if (p.stock === 0) t = '<span class="tag out">Sold out</span>';
       else if (p.stock <= p.lowStockThreshold) t = `<span class="tag low">Only ${p.stock} left</span>`;
     }
-    return `<div class="art" style="background:${productGradient(p)}">${t}${icon(productIcon(p))}</div>`;
+    const src = productPhoto(p);
+    const media = src
+      ? `<img src="${esc(src)}" alt="${esc(p.name)}" loading="lazy" decoding="async">`
+      : `<div class="fallback" style="background:${productGradient(p)}">${icon(productIcon(p))}</div>`;
+    return `<div class="ph">${media}${t}</div>`;
   };
   function stockPill(p, live) {
     const cls = p.stock === 0 ? 'out' : p.stock <= p.lowStockThreshold ? 'low' : '';
@@ -211,30 +215,47 @@
     app.innerHTML = `<div class="container">
       <section class="hero">
         <div class="hero-inner">
-          <span class="eyebrow">${icon('sparkle')} Festive drop · up to 10% off with WELCOME10</span>
-          <h1>Everything you love, delivered with care.</h1>
-          <p>Curated electronics, fashion, home and fitness from independent sellers, with live stock and real-time order tracking.</p>
-          <a href="#catalogue" class="btn btn-primary" id="shopNow">Shop the collection ${icon('arrow')}</a>
-          <div class="hero-stats"><div><b>${totalProducts}+</b><span>Products</span></div><div><b>${state.categories.length}</b><span>Categories</span></div><div><b>Live</b><span>Order updates</span></div></div>
+          <span class="hero-kicker"><b>WELCOME10</b> takes 10% off your first order</span>
+          <h1>Good things, kept in stock.</h1>
+          <p>Headphones, oxford shirts, cast iron and well-thumbed engineering books from independent sellers. Stock updates live as people buy.</p>
+          <div class="hero-cta">
+            <a href="#catalogue" class="btn btn-primary" id="shopNow">Browse the catalogue</a>
+            ${state.user ? '' : '<a href="#/login?mode=register" class="btn btn-ghost">Open a store</a>'}
+          </div>
+          <div class="hero-foot">
+            <span>${icon('truck')} Free delivery over ₹999</span>
+            <span>${icon('refresh')} Cancel any time before it ships</span>
+            <span>${icon('shield')} ${totalProducts} products, ${state.categories.length} categories</span>
+          </div>
         </div>
-        <div class="hero-art"><div class="tile">${icon('headphones')}</div><div class="tile">${icon('watch')}</div><div class="tile">${icon('shoe')}</div><div class="tile">${icon('laptop')}</div></div>
+        <div class="poster">
+          ${posterShapes('hero')}
+          <div class="disc"><img src="/images/products/aura-anc-headphones.jpg" alt="Aura ANC Wireless Headphones"></div>
+          <div class="caption"><div>This week<b>Aura ANC Headphones</b></div><a href="#" id="heroPick">${inr(7999)}</a></div>
+        </div>
       </section>
-      <div class="section-head" id="catalogue"><div><h2>Explore the catalogue</h2><p>Search, filter and sort are handled by the API with MongoDB indexes.</p></div></div>
-      <div class="chips" id="cats" style="margin-bottom:16px"></div>
+      <div class="section-head" id="catalogue"><h2>The catalogue</h2><p>Pick a shelf, or search everything.</p></div>
+      <div class="cat-tiles" id="cats"></div>
       <div class="toolbar">
         <div class="search">${icon('search')}<input class="input" id="q" placeholder="Search products, e.g. headphones, shirt, book" value="${esc(shopState.search)}"></div>
         <select class="select" id="sort">
           ${[['-createdAt', 'Newest'], ['price', 'Price: low to high'], ['-price', 'Price: high to low'], ['name', 'Name A–Z']].map(([v, t]) => `<option value="${v}" ${shopState.sort === v ? 'selected' : ''}>${t}</option>`).join('')}
         </select>
       </div>
-      <div class="grid" id="grid">${Array.from({ length: 8 }, () => '<div class="skeleton" style="height:320px"></div>').join('')}</div>
+      <div class="grid" id="grid">${Array.from({ length: 8 }, () => '<div class="skeleton" style="aspect-ratio:1"></div>').join('')}</div>
       <div class="pager" id="pager"></div>
     </div>`;
     $('#shopNow').onclick = (e) => { e.preventDefault(); $('#catalogue').scrollIntoView({ behavior: 'smooth' }); };
+    $('#heroPick').onclick = async (e) => {
+      e.preventDefault();
+      const hit = (await api('/products?limit=1&search=' + encodeURIComponent('Aura headphones'), { auth: false })).data[0];
+      if (hit) location.hash = '#/product/' + hit._id;
+    };
     const renderCats = () => {
-      $('#cats').innerHTML = [`<button class="chip ${!shopState.category ? 'active' : ''}" data-c="">All <span>${totalProducts}</span></button>`]
-        .concat(state.categories.map((c) => `<button class="chip ${shopState.category === c._id ? 'active' : ''}" data-c="${c._id}">${esc(c.name)} <span>${c.productCount}</span></button>`)).join('');
-      document.querySelectorAll('#cats .chip').forEach((b) => { b.onclick = () => { shopState.category = b.dataset.c; shopState.page = 1; renderCats(); load(); }; });
+      const tile = (id, name, count, st) => `<button class="cat ${st.dark ? 'dark' : ''} ${shopState.category === id ? 'active' : ''}" style="--c:${st.c}" data-c="${id}" aria-pressed="${shopState.category === id}">${st.motif}<b>${esc(name)}</b><span>${count} items</span></button>`;
+      $('#cats').innerHTML = [tile('', 'Everything', totalProducts, categoryStyle('all'))]
+        .concat(state.categories.map((c) => tile(c._id, c.name, c.productCount, categoryStyle(c.slug)))).join('');
+      document.querySelectorAll('#cats .cat').forEach((b) => { b.onclick = () => { shopState.category = b.dataset.c; shopState.page = 1; renderCats(); load(); }; });
     };
     let t;
     $('#q').oninput = (e) => { clearTimeout(t); t = setTimeout(() => { shopState.search = e.target.value.trim(); shopState.page = 1; load(); }, 300); };
@@ -250,9 +271,9 @@
         <a class="card" href="#/product/${p._id}">
           ${art(p)}
           <div class="card-body">
-            <div class="meta"><span>${esc(p.category?.name)}</span><span>${esc(p.seller?.storeName || p.seller?.name)}</span></div>
             <h3>${esc(p.name)}</h3>
-            <div class="price-row"><span class="price">${inr(p.price)}</span>${role() === 'customer' && p.stock > 0 ? `<button class="btn btn-ghost btn-sm" data-add="${p._id}">${icon('plus')} Add</button>` : ''}</div>
+            <div class="meta"><span>${esc(p.category?.name)}</span><span>${esc(p.seller?.storeName || p.seller?.name)}</span></div>
+            <div class="price-row"><span class="price">${inr(p.price)}</span>${role() === 'customer' && p.stock > 0 ? `<button class="add-btn" data-add="${p._id}" title="Add to cart" aria-label="Add ${esc(p.name)} to cart">${icon('plus')}</button>` : ''}</div>
           </div>
         </a>`).join('') : `<div style="grid-column:1/-1">${empty('search', 'No products found', 'Try a different search or category.')}</div>`;
       document.querySelectorAll('[data-add]').forEach((b) => {
@@ -281,7 +302,7 @@
     if (state.socket) { if (watching) state.socket.emit('product:unwatch', watching); state.socket.emit('product:watch', p._id); watching = p._id; }
     let qty = 1;
     app.innerHTML = `<div class="container"><div class="detail">
-      ${art(p, false)}
+      <div class="stage" style="background:${categoryStyle(p.category?.slug).c}">${posterShapes('stage')}${art(p, false)}</div>
       <div>
         <div class="crumbs"><a href="#/">Shop</a> / <span>${esc(p.category?.name)}</span></div>
         <h1>${esc(p.name)}</h1>
@@ -505,7 +526,7 @@
       <div class="kpis">${inv.data.byCategory.slice(0, 4).map((c) => `<div class="kpi"><div class="lbl"><span class="ic">${icon('tag')}</span>${esc(c.category)}</div><div class="val">${c.unitsInStock}</div><div class="sub">${c.products} products · ${inrShort(c.stockValue)}</div></div>`).join('')}</div>
       <div class="panel table-scroll"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h3 style="margin:0">Products (${res.meta.total})</h3><button class="btn btn-accent btn-sm" id="newP">${icon('plus')} New product</button></div>
       <table class="tbl"><thead><tr><th>Product</th><th>SKU</th>${role() === 'admin' ? '<th>Seller</th>' : ''}<th class="right">Price</th><th>Stock</th><th class="right">Actions</th></tr></thead><tbody>
-      ${res.data.map((p) => `<tr><td><div style="display:flex;gap:12px;align-items:center"><div style="width:40px;height:40px;border-radius:10px;display:grid;place-items:center;color:#fff;background:${productGradient(p)}">${icon(productIcon(p))}</div><div><b>${esc(p.name)}</b><div class="muted" style="font-size:12px">${esc(p.category?.name)}${p.isActive ? '' : ' · hidden'}</div></div></div></td>
+      ${res.data.map((p) => `<tr><td><div style="display:flex;gap:12px;align-items:center"><div class="thumb">${art(p, false)}</div><div><b>${esc(p.name)}</b><div class="muted" style="font-size:12px">${esc(p.category?.name)}${p.isActive ? '' : ' · hidden'}</div></div></div></td>
         <td class="mono muted">${esc(p.sku || '—')}</td>${role() === 'admin' ? `<td>${esc(p.seller?.storeName)}</td>` : ''}<td class="right">${inr(p.price)}</td><td>${stockPill(p)}</td>
         <td class="right"><div style="display:inline-flex;gap:6px"><button class="btn btn-ghost btn-sm" data-rs="${p._id}">${icon('plus')} Restock</button><button class="btn btn-ghost btn-sm" data-ed="${p._id}">Edit</button><button class="btn btn-danger btn-sm" data-del="${p._id}">${icon('trash')}</button></div></td></tr>`).join('')}
       </tbody></table></div>`;
@@ -592,9 +613,9 @@
     const demo = [['customer', 'aarav@shopsphere.dev', 'Aarav'], ['seller', 'seller.tech@shopsphere.dev', 'TechNova'], ['admin', 'admin@shopsphere.dev', 'Platform']];
     const render = () => {
       app.innerHTML = `<div class="auth-wrap"><div class="auth-side">
-          <div class="brand" style="color:#fff"><span class="brand-mark">${icon('bag')}</span>ShopSphere</div>
-          <div><h2>Shop, sell and manage inventory in one place.</h2><p>JWT access and refresh tokens, bcrypt-hashed passwords and role-based access for customers, sellers and admins.</p></div>
-          <div class="hero-stats"><div><b>3</b><span style="color:rgba(255,255,255,.65)">Roles</span></div><div><b>40+</b><span style="color:rgba(255,255,255,.65)">API endpoints</span></div><div><b>Live</b><span style="color:rgba(255,255,255,.65)">Socket.IO</span></div></div>
+          ${posterShapes('auth')}
+          <div><h2>Shop, sell and keep stock honest.</h2>
+          <p>Customers buy, sellers manage their shelves and admins see the whole store. Every order moves stock the moment it is placed.</p></div>
         </div>
         <div class="auth-form"><form class="auth-card" id="af">
           <div class="seg"><button type="button" data-m="login" class="${mode === 'login' ? 'active' : ''}">Sign in</button><button type="button" data-m="register" class="${mode === 'register' ? 'active' : ''}">Create account</button></div>

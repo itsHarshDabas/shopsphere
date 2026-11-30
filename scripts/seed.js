@@ -68,6 +68,21 @@ const products = [
   ['Resistance Band Set', 'Sports & Fitness', 'style', 899, 0, 5, 'Five latex bands from 5 to 25 kg with door anchor.'],
 ];
 
+// Product photos shipped in public/images/products (Unsplash, free licence), keyed by product name.
+const photos = {
+  'Aura ANC Wireless Headphones': 'aura-anc-headphones', 'Pulse Smartwatch Series 3': 'pulse-smartwatch',
+  'Echo Buds Pro': 'echo-buds-pro', 'Lumen 4K Action Camera': 'lumen-action-camera', 'Orbit Bluetooth Speaker': 'orbit-speaker',
+  'Volt 20000mAh Power Bank': 'volt-power-bank', 'Nimbus 14 Ultrabook': 'nimbus-ultrabook', 'Strata Mechanical Keyboard': 'strata-keyboard',
+  'Glide Wireless Mouse': 'glide-mouse', 'Vista 27" QHD Monitor': 'vista-monitor', 'Dock Pro USB-C Hub': 'dock-pro-hub',
+  'Classic Oxford Shirt': 'oxford-shirt', 'Everyday Denim Jacket': 'denim-jacket', 'Stride Running Shoes': 'stride-shoes',
+  'Heritage Leather Watch': 'heritage-watch', 'Voyager Canvas Backpack': 'voyager-backpack', 'Polar Aviator Sunglasses': 'aviator-sunglasses',
+  'Brew Master Pour-Over Kit': 'pour-over-kit', 'Cast Iron Skillet 26cm': 'cast-iron-skillet', 'Ceramic Dinner Set (16 pc)': 'dinner-set',
+  'Aroma Diffuser Lamp': 'diffuser-lamp', 'Clean Code': 'book-clean-code', 'Designing Data-Intensive Applications': 'book-ddia',
+  'Node.js Design Patterns': 'book-node-patterns', 'Atomic Habits': 'book-atomic-habits', 'Pro Yoga Mat 6mm': 'yoga-mat',
+  'Adjustable Dumbbells 20kg': 'dumbbells', 'Trail Hydration Bottle 1L': 'hydration-bottle', 'Cadence Cycling Helmet': 'cycling-helmet',
+  'Resistance Band Set': 'resistance-bands',
+};
+
 const addresses = {
   'aarav@shopsphere.dev': { fullName: 'Aarav Sharma', line1: '12 MG Road', city: 'Gurugram', state: 'Haryana', postalCode: '122001', phone: '9876543210' },
   'priya@shopsphere.dev': { fullName: 'Priya Verma', line1: '45 Park Street', city: 'Kolkata', state: 'West Bengal', postalCode: '700016', phone: '9123456780' },
@@ -104,6 +119,7 @@ async function seed() {
     prods.push(await Product.create({
       name, description, price, stock, lowStockThreshold: threshold,
       category: cats[cat]._id, seller: sellers[sellerKey]._id, sku: `SKU-${String(i).padStart(4, '0')}`,
+      images: photos[name] ? [`/images/products/${photos[name]}.jpg`] : [],
       createdAt: new Date(Date.now() - (60 - i) * 86400000),
     }));
   }

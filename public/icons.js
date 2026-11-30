@@ -70,15 +70,69 @@ window.productIcon = (p) => {
   return { electronics: 'zap', computers: 'laptop', fashion: 'shirt', 'home-kitchen': 'lamp', books: 'book', 'sports-fitness': 'activity' }[cat] || 'box';
 };
 
-// Deterministic, harmonious gradient per product.
+// Brand mark: an orange block with a quarter-circle cut and a sky dot.
+window.BRAND_MARK = '<svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="4" fill="#f2511b"/><path d="M0 34V17a17 17 0 0 1 17 17Z" fill="#26282e"/><circle cx="24" cy="10" r="5.5" fill="#9cc6e3"/></svg>';
+
+// Product photos live in /images/products. Seeded products carry them in `images`;
+// order snapshots only keep the name, so fall back to a name lookup.
+const PHOTO_BY_NAME = [
+  [/headphone/i, 'aura-anc-headphones'], [/smartwatch/i, 'pulse-smartwatch'], [/buds/i, 'echo-buds-pro'], [/camera/i, 'lumen-action-camera'],
+  [/speaker/i, 'orbit-speaker'], [/power bank/i, 'volt-power-bank'], [/ultrabook|laptop/i, 'nimbus-ultrabook'], [/keyboard/i, 'strata-keyboard'],
+  [/mouse/i, 'glide-mouse'], [/monitor/i, 'vista-monitor'], [/hub|dock/i, 'dock-pro-hub'], [/oxford|shirt/i, 'oxford-shirt'],
+  [/denim|jacket/i, 'denim-jacket'], [/shoe|sneaker/i, 'stride-shoes'], [/leather watch|heritage/i, 'heritage-watch'], [/backpack/i, 'voyager-backpack'],
+  [/sunglass/i, 'aviator-sunglasses'], [/pour-over|brew/i, 'pour-over-kit'], [/skillet|pan\b/i, 'cast-iron-skillet'], [/dinner/i, 'dinner-set'],
+  [/diffuser/i, 'diffuser-lamp'], [/clean code/i, 'book-clean-code'], [/data-intensive/i, 'book-ddia'], [/design patterns/i, 'book-node-patterns'],
+  [/habits/i, 'book-atomic-habits'], [/yoga/i, 'yoga-mat'], [/dumbbell/i, 'dumbbells'], [/bottle/i, 'hydration-bottle'],
+  [/helmet|cycl/i, 'cycling-helmet'], [/resistance|band set/i, 'resistance-bands'],
+];
+window.productPhoto = (p) => {
+  if (p && Array.isArray(p.images) && p.images[0]) return p.images[0];
+  const n = (p && p.name) || '';
+  const hit = PHOTO_BY_NAME.find(([rx]) => rx.test(n));
+  return hit ? `/images/products/${hit[1]}.jpg` : null;
+};
+
+// Each category is drawn as a tiny poster: a flat colour and one geometric motif.
+const INK = '#26282e'; const OR = '#f2511b'; const SKY = '#9cc6e3'; const PAPER = '#ecebe5';
+const motif = (body) => `<svg class="motif" viewBox="0 0 100 125" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${body}</svg>`;
+window.CATEGORY_STYLE = {
+  all: { c: PAPER, motif: motif(`<rect x="1" y="1" width="98" height="123" fill="none" stroke="${INK}" stroke-width="1.5"/><circle cx="66" cy="58" r="17" fill="${OR}"/><rect x="24" y="50" width="24" height="24" fill="${SKY}"/><path d="M34 102 52 76 70 102Z" fill="${INK}"/>`) },
+  electronics: { c: SKY, motif: motif(`${[40, 31, 22, 13].map((r) => `<circle cx="66" cy="82" r="${r}" fill="none" stroke="${INK}" stroke-width="1.4"/>`).join('')}<circle cx="66" cy="82" r="6" fill="${OR}"/>`) },
+  computers: { c: INK, dark: true, motif: motif(`<path d="M100 44H76v18H52v18H28v18H0v27h100Z" fill="${OR}"/><path d="M100 44H76v18H52v18H28v18H0" fill="none" stroke="${PAPER}" stroke-width="1.2" transform="translate(0 -7)"/>`) },
+  fashion: { c: '#ef7fb4', motif: motif(`<path d="M10 125a40 40 0 0 1 80 0Z" fill="${OR}"/><circle cx="74" cy="56" r="12" fill="${INK}"/>`) },
+  'home-kitchen': { c: '#f4b63a', motif: motif(`<path d="M100 40v46a46 46 0 0 1-46-46Z" fill="${INK}"/><path d="M0 125V75a50 50 0 0 1 50 50Z" fill="${PAPER}"/>`) },
+  books: { c: '#1e9a63', dark: true, motif: motif(`${[0, 1, 2, 3, 4, 5].map((i) => `<rect x="${48 + i * 9}" y="38" width="4.5" height="62" fill="${PAPER}" opacity="${0.95 - i * 0.12}"/>`).join('')}`) },
+  'sports-fitness': { c: OR, motif: motif(`<path d="M0 98 25 70 50 98 75 70 100 98" fill="none" stroke="${INK}" stroke-width="7"/><circle cx="76" cy="50" r="13" fill="${SKY}"/>`) },
+};
+window.categoryStyle = (slug) => window.CATEGORY_STYLE[slug] || window.CATEGORY_STYLE.all;
+
+// Shapes behind the hero photo and product stage (an orange or sky field with stepped blocks).
+window.posterShapes = (variant = 'hero') => variant === 'auth'
+  ? `<svg class="shapes" viewBox="0 0 400 520" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <path d="M400 520H150V430h90V340h160Z" fill="#ecebe5"/>
+      <path d="M150 430h90V340h160" fill="none" stroke="#26282e" stroke-width="1.5" transform="translate(-12 -12)"/>
+      <circle cx="78" cy="400" r="44" fill="#9cc6e3"/>
+      <rect x="290" y="210" width="70" height="70" fill="none" stroke="#26282e" stroke-width="1.5"/>
+      <path d="M325 210v70M290 245h70" stroke="#26282e" stroke-width="1.5"/>
+    </svg>`
+  : variant === 'hero'
+  ? `<svg class="shapes" viewBox="0 0 400 520" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <path d="M0 330h120v-70h110v-70h170v330H0Z" fill="#ecebe5"/>
+      <path d="M0 330h120v-70h110v-70h170" fill="none" stroke="#26282e" stroke-width="1.5" transform="translate(-14 -14)"/>
+      <rect x="300" y="40" width="70" height="70" fill="none" stroke="#26282e" stroke-width="1.5"/>
+      <path d="M330 40v70M300 75h70" stroke="#26282e" stroke-width="1.5"/>
+      <circle cx="58" cy="78" r="30" fill="#9cc6e3"/>
+    </svg>`
+  : `<svg class="shapes" viewBox="0 0 400 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <path d="M0 400V250a150 150 0 0 1 150 150Z" fill="#f2511b"/>
+      <rect x="300" y="24" width="76" height="76" fill="#ecebe5"/>
+      <path d="M24 24h60M24 36h40" stroke="#26282e" stroke-width="3"/>
+    </svg>`;
+
+// Flat poster colour per product, used only when a product has no photo.
 window.productGradient = (p) => {
-  const palettes = [
-    ['#6366f1', '#a855f7'], ['#0ea5e9', '#6366f1'], ['#f97316', '#ec4899'], ['#10b981', '#0ea5e9'],
-    ['#8b5cf6', '#ec4899'], ['#f59e0b', '#ef4444'], ['#14b8a6', '#22c55e'], ['#3b82f6', '#06b6d4'],
-    ['#64748b', '#1e293b'], ['#e11d48', '#9333ea'],
-  ];
+  const palette = ['#f2511b', '#9cc6e3', '#26282e', '#1e9a63', '#ef7fb4', '#f4b63a'];
   let h = 0;
   for (const ch of String(p._id || p.name)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  const [a, b] = palettes[h % palettes.length];
-  return `linear-gradient(145deg, ${a}, ${b})`;
+  return palette[h % palette.length];
 };
